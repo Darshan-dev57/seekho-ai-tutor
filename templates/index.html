@@ -301,22 +301,19 @@
       return bytes > 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.round(bytes / 1024) + " KB";
     }
 
-    // Shrink big phone photos in the browser so uploads stay small and fast.
+    // Shrink phone photos in the browser (max 1600 px, JPEG) so uploads are small and fast.
     async function shrinkIfNeeded(file) {
-      if (file.size <= MAX_BYTES) return file;
+      if (file.size <= 400 * 1024) return file;
       try {
-        const bitmap = await createImageBitmap(file);
-        let scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
-        for (let i = 0; i < 4; i++) {
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.round(bitmap.width * scale);
-          canvas.height = Math.round(bitmap.height * scale);
-          canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-          const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-          if (blob && blob.size <= MAX_BYTES) {
-            return new File([blob], "attempt.jpg", { type: "image/jpeg" });
-          }
-          scale *= 0.7;
+        const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+        if (blob && blob.size < file.size) {
+          return new File([blob], "attempt.jpg", { type: "image/jpeg" });
         }
       } catch (e) { /* fall through and send the original */ }
       return file;

@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
-from PIL import Image
+from PIL import Image, ImageOps
 
 load_dotenv()
 
@@ -51,6 +51,54 @@ def parse_model_json(text):
     cleaned = re.sub(r"\s*```$", "", cleaned)
     return json.loads(cleaned)
 
+MAX_SIDE = 1600  # longest image side sent to the model; plenty for handwriting, much faster
+
+
+def prepare_image(raw):
+    """Open an upload, fix phone rotation, shrink it and re-encode as JPEG bytes."""
+    image = Image.open(BytesIO(raw))
+    image = ImageOps.exif_transpose(image).convert("RGB")
+    image.thumbnail((MAX_SIDE, MAX_SIDE))
+    buffer = BytesIO()
+    image.save(buffer, format="JPEG", quality=85)
+    return buffer.getvalue()
+
+
+def ask_model(parts):
+    """Call Gemini asking for JSON; retry once if the reply is empty or not valid JSON.
+
+    Returns (data, None) on success or (None, JSONResponse) on failure.
+    """
+    model = genai.GenerativeModel(
+        MODEL_NAME,
+        generation_config={"temperature": 0.2, "response_mime_type": "application/json"},
+    )
+    last_text = ""
+    for _attempt in range(2):
+        try:
+            response = model.generate_content(parts)
+            last_text = response.text
+            return parse_model_json(last_text), None
+        except json.JSONDecodeError:
+            continue
+        except ValueError:
+            # response.text raises ValueError when the reply was blocked or empty.
+            continue
+        except Exception as exc:  # network, quota, bad key, etc.
+            msg = str(exc).lower()
+            if "429" in msg or "quota" in msg or "rate" in msg:
+                text = "The tutor is busy right now. Please wait a few seconds and try again."
+                code = 429
+            else:
+                text = "The tutor could not be reached. Please try again in a moment."
+                code = 502
+            return None, JSONResponse(status_code=code, content={"error": text})
+    return None, JSONResponse(
+        status_code=502,
+        content={"error": "The tutor could not read that clearly. Try a sharper, well-lit photo.", "raw": last_text},
+    )
+
+
 app = FastAPI(title="Seekho AI Maths Tutor")
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
 
@@ -70,27 +118,19 @@ async def diagnose(file: UploadFile = File(...)):
             content={"error": "GEMINI_API_KEY is not set. Add it to your .env file."},
         )
 
-    # Normalize the upload: convert to RGB and re-encode as JPEG.
+    # Normalize the upload: fix rotation, shrink, re-encode as JPEG.
     raw = await file.read()
-    image = Image.open(BytesIO(raw)).convert("RGB")
-    buffer = BytesIO()
-    image.save(buffer, format="JPEG")
-    image_b64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
-
-    # The SDK takes raw bytes for inline image data and base64-encodes them
-    # itself when it calls the API.
-    image_part = {"mime_type": "image/jpeg", "data": base64.b64decode(image_b64)}
-
-    model = genai.GenerativeModel(MODEL_NAME)
-    response = model.generate_content([DIAGNOSIS_PROMPT, image_part])
-
     try:
-        return parse_model_json(response.text)
-    except json.JSONDecodeError:
+        jpeg = prepare_image(raw)
+    except Exception:
         return JSONResponse(
-            status_code=502,
-            content={"error": "The model did not return valid JSON.", "raw": response.text},
+            status_code=400,
+            content={"error": "That file could not be read as an image. Please upload a JPG or PNG photo."},
         )
+
+    image_part = {"mime_type": "image/jpeg", "data": jpeg}
+    data, error = ask_model([DIAGNOSIS_PROMPT, image_part])
+    return error if error else data
 
 
 @app.post("/scaffold")
@@ -112,13 +152,5 @@ async def scaffold(
         student_reply=student_reply,
     )
 
-    model = genai.GenerativeModel(MODEL_NAME)
-    response = model.generate_content(prompt)
-
-    try:
-        return parse_model_json(response.text)
-    except json.JSONDecodeError:
-        return JSONResponse(
-            status_code=502,
-            content={"error": "The model did not return valid JSON.", "raw": response.text},
-        )
+    data, error = ask_model(prompt)
+    return error if error else data
