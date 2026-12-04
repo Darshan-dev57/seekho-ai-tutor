@@ -34,6 +34,8 @@
       cursor: pointer;
     }
     button:disabled { background: #9aa5b1; cursor: not-allowed; }
+    button:hover:not(:disabled) { background: #1d4ed8; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     input[type="file"] { display: block; margin-bottom: 12px; }
     #preview { max-width: 100%; border-radius: 8px; margin-top: 12px; display: none; }
     #loading { display: none; text-align: center; color: #2563eb; padding: 16px; }

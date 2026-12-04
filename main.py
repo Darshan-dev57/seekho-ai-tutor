@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 from io import BytesIO
 
 import google.generativeai as genai
@@ -40,6 +41,14 @@ They answered your previous hint with: "{student_reply}"
 They are still confused. Do NOT give the answer. Decompose the problem into ONE smaller sub-question that tests the missing concept. Return STRICT JSON only, no markdown.
 {{"scaffold_question": "<one sub-question>"}}"""
 
+
+def parse_model_json(text):
+    """Gemini sometimes wraps JSON in markdown fences; strip them before parsing."""
+    cleaned = text.strip()
+    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+    cleaned = re.sub(r"\s*```$", "", cleaned)
+    return json.loads(cleaned)
+
 app = FastAPI(title="Seekho AI Maths Tutor")
 templates = Jinja2Templates(directory="templates")
 
@@ -74,7 +83,7 @@ async def diagnose(file: UploadFile = File(...)):
     response = model.generate_content([DIAGNOSIS_PROMPT, image_part])
 
     try:
-        return json.loads(response.text)
+        return parse_model_json(response.text)
     except json.JSONDecodeError:
         return JSONResponse(
             status_code=502,
@@ -105,7 +114,7 @@ async def scaffold(
     response = model.generate_content(prompt)
 
     try:
-        return json.loads(response.text)
+        return parse_model_json(response.text)
     except json.JSONDecodeError:
         return JSONResponse(
             status_code=502,
