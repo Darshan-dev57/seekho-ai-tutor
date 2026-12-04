@@ -3,305 +3,369 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Seekho AI Maths Tutor</title>
+  <title>Seekho AI Tutor</title>
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    (function () {
+      var t = localStorage.getItem("theme");
+      if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
     :root {
-      --bg: #f3f4fb;
-      --card: #ffffff;
-      --text: #1b2033;
-      --muted: #5b647c;
-      --line: #e3e6f1;
-      --primary: #4f46e5;
-      --primary-dark: #4338ca;
-      --primary-soft: #eef0ff;
-      --danger: #dc2626;
-      --danger-soft: #fef2f2;
-      --ok-soft: #ecfdf5;
-      --radius: 16px;
+      --bg: #f6f7fb; --surface: #ffffff; --surface-2: #f3f5fa; --text: #172033; --muted: #5d6881;
+      --line: #e3e7f0; --primary: #2f5fd0; --primary-dark: #2750b3; --primary-soft: #eaf0fd;
+      --danger: #d92d20; --danger-soft: #fef3f2; --ok: #12805c; --ok-soft: #e8f6ef;
+      --shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06);
+      --glass: rgba(255,255,255,.78);
+    }
+    [data-theme="dark"] {
+      --bg: #0e1220; --surface: #161c2e; --surface-2: #1b2237; --text: #e8ecf6; --muted: #98a3bd;
+      --line: #28314a; --primary: #6c8ef0; --primary-dark: #86a2f5; --primary-soft: #1d2748;
+      --danger: #f97066; --danger-soft: #3a1c1d; --ok: #4cc795; --ok-soft: #13312a;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+      --glass: rgba(22,28,46,.8);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      min-height: 100vh;
+      background: var(--bg); color: var(--text); line-height: 1.55; min-height: 100vh;
+      transition: background .2s, color .2s;
     }
-    .container { max-width: 760px; margin: 0 auto; padding: 32px 16px 56px; }
-    header { text-align: center; margin-bottom: 28px; }
-    .logo {
-      width: 52px; height: 52px; margin: 0 auto 12px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #6366f1, #4338ca);
-      color: #fff; font-size: 1.6rem; font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
-    }
-    header h1 { font-size: clamp(1.5rem, 5vw, 2rem); letter-spacing: -0.02em; }
-    header p { color: var(--muted); margin: 8px auto 0; max-width: 560px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 18px;
-      box-shadow: 0 2px 10px rgba(30, 40, 90, 0.05);
-    }
-    .card h2 { font-size: 1.05rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    button {
-      font: inherit;
-      font-weight: 600;
-      background: var(--primary);
-      color: #fff;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      padding: 11px 20px;
-      cursor: pointer;
-      transition: background 0.15s, transform 0.05s;
-    }
-    button:active:not(:disabled) { transform: scale(0.98); }
-    button:disabled { background: #a5abc0; cursor: not-allowed; }
-    button:hover:not(:disabled) { background: var(--primary-dark); }
-    button.secondary { background: #fff; color: var(--text); border-color: var(--line); }
-    button.secondary:hover:not(:disabled) { background: #f4f5fb; }
-    button:focus-visible, input:focus-visible, #dropzone:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+    .hidden { display: none !important; }
+    button { font: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, #dropzone:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
 
-    #dropzone {
-      border: 2px dashed #b9bff0;
-      background: var(--primary-soft);
-      border-radius: 14px;
-      padding: 34px 16px;
-      text-align: center;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    #dropzone:hover, #dropzone.dragover { background: #e1e5ff; border-color: var(--primary); }
-    #dropzone .icon { font-size: 2.2rem; line-height: 1; }
+    /* Top bar */
+    .topbar { position: sticky; top: 0; z-index: 10; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    .topbar-inner { max-width: 1120px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.01em; margin-right: auto; }
+    .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
+    .field { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; }
+    select { font: inherit; font-size: .9rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+    .icon-btn { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 1rem; line-height: 1; }
+    .icon-btn:hover { background: var(--surface-2); }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px 48px; }
+
+    /* Hero + stepper */
+    .hero { text-align: center; padding: 40px 0 22px; }
+    .hero h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); letter-spacing: -.03em; font-weight: 700; }
+    .hero p { color: var(--muted); max-width: 640px; margin: 10px auto 0; font-size: 1.02rem; }
+    .stepper { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 26px 0 28px; }
+    .step { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; font-weight: 550; }
+    .step .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: .78rem; transition: all .25s; }
+    .step.active { color: var(--text); }
+    .step.active .dot { border-color: var(--primary); color: var(--primary); }
+    .step.done .dot { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .step.done { color: var(--text); }
+    .bar { width: 44px; height: 2px; background: var(--line); border-radius: 2px; }
+    .bar.done { background: var(--primary); }
+
+    /* Layout */
+    .layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: start; }
+    .left { position: sticky; top: 76px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 18px; box-shadow: var(--shadow); }
+    .card h2 { font-size: 1.02rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .eyebrow { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 650; margin-bottom: 8px; }
+
+    .btn { background: var(--primary); color: #fff; border: 1px solid transparent; border-radius: 10px; padding: 11px 18px; font-weight: 600; transition: background .15s, transform .05s; }
+    .btn:hover:not(:disabled) { background: var(--primary-dark); }
+    [data-theme="dark"] .btn { color: #0e1220; }
+    .btn:active:not(:disabled) { transform: scale(.98); }
+    .btn:disabled { background: #a8b0bf; cursor: not-allowed; color: #fff; }
+    .btn.secondary { background: var(--surface); color: var(--text); border-color: var(--line); }
+    .btn.secondary:hover:not(:disabled) { background: var(--surface-2); }
+    .btn.small { padding: 7px 12px; font-size: .86rem; }
+
+    #dropzone { border: 2px dashed color-mix(in srgb, var(--muted) 45%, transparent); background: var(--surface-2); border-radius: 14px; padding: 34px 16px; text-align: center; cursor: pointer; transition: all .15s; }
+    #dropzone:hover, #dropzone.dragover { background: var(--primary-soft); border-color: var(--primary); }
+    #dropzone.dragover { transform: scale(1.01); }
+    #dropzone .icon { font-size: 2.1rem; line-height: 1; }
     #dropzone .big { font-weight: 600; margin-top: 8px; }
-    #dropzone .small { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    kbd {
-      font-family: inherit; font-size: 0.8rem;
-      background: #fff; border: 1px solid var(--line); border-bottom-width: 2px;
-      border-radius: 5px; padding: 1px 6px;
-    }
+    #dropzone .small { color: var(--muted); font-size: .88rem; margin-top: 4px; }
+    kbd { font-family: inherit; font-size: .75rem; background: var(--surface); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--text); }
     #preview-wrap { display: none; }
     #preview-wrap.show { display: block; }
-    #preview {
-      display: block; width: 100%; max-height: 380px; object-fit: contain;
-      background: #f8f9fd; border: 1px solid var(--line); border-radius: 12px;
-    }
-    .preview-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 0.85rem; flex-wrap: wrap; }
+    #preview { display: block; width: 100%; max-height: 360px; object-fit: contain; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
+    #file-info { color: var(--muted); font-size: .82rem; margin-top: 8px; display: block; }
     .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
-    .actions .primary-btn { flex: 1; min-width: 180px; }
+    .actions .grow { flex: 1; min-width: 150px; }
+    .samples { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .samples .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .samples .btn { flex: 1; min-width: 140px; text-align: left; }
+    .samples small { display: block; color: var(--muted); font-weight: 400; font-size: .76rem; }
 
-    #loading {
-      display: none; text-align: center; color: var(--primary-dark);
-      padding: 22px 16px; font-weight: 500;
-    }
-    #loading .sub { color: var(--muted); font-weight: 400; font-size: 0.9rem; margin-top: 4px; }
-    .spinner {
-      display: inline-block; width: 22px; height: 22px;
-      border: 3px solid #c7cbf7; border-top-color: var(--primary);
-      border-radius: 50%; animation: spin 0.8s linear infinite;
-      vertical-align: middle; margin-right: 10px;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    /* Right side empty state */
+    #empty-state { text-align: center; color: var(--muted); padding: 44px 20px; }
+    #empty-state .big { font-size: 2.2rem; }
+    #empty-state h2 { justify-content: center; color: var(--text); }
+    .tips { list-style: none; text-align: left; max-width: 360px; margin: 14px auto 0; font-size: .9rem; }
+    .tips li { padding: 4px 0 4px 22px; position: relative; }
+    .tips li::before { content: "\2713"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
 
-    .steps-list { list-style: none; counter-reset: s; }
-    .steps-list li {
-      counter-increment: s;
-      position: relative;
-      padding: 9px 12px 9px 44px;
-      margin-bottom: 6px;
-      border-left: 4px solid var(--line);
-      border-radius: 8px;
-      background: #f8f9fd;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.95rem;
-      overflow-wrap: anywhere;
-    }
-    .steps-list li::before {
-      content: counter(s);
-      position: absolute; left: 12px; top: 9px;
-      width: 22px; height: 22px; border-radius: 50%;
-      background: #e3e6f1; color: var(--muted);
-      font-size: 0.75rem; font-weight: 600;
-      display: flex; align-items: center; justify-content: center;
-      font-family: system-ui, sans-serif;
-    }
-    .steps-list li.error-line { border-left-color: var(--danger); background: var(--danger-soft); }
-    .steps-list li.error-line::before { background: var(--danger); color: #fff; }
-    .tutor-question {
-      background: var(--primary-soft);
-      border-left: 4px solid var(--primary);
-      padding: 14px;
-      border-radius: 10px;
-      margin-top: 14px;
-    }
-    .badge {
-      display: inline-block; background: #fee2e2; color: #991b1b;
-      border-radius: 999px; padding: 2px 10px; font-size: 0.78rem; font-weight: 600;
-    }
-    .badge:empty { display: none; }
-    #logic-text { margin-top: 12px; color: var(--muted); }
-    #chat { margin-top: 4px; }
-    .chat-row { margin-bottom: 12px; display: flex; flex-direction: column; }
-    .chat-row .label { font-size: 0.75rem; color: var(--muted); margin-bottom: 2px; }
-    .chat-row .bubble { padding: 10px 14px; border-radius: 14px; max-width: 90%; background: #f1f3fa; overflow-wrap: anywhere; }
-    .chat-row.tutor .bubble { background: var(--primary-soft); border-bottom-left-radius: 4px; align-self: flex-start; }
-    .chat-row.student { align-items: flex-end; }
-    .chat-row.student .bubble { background: var(--ok-soft); border-bottom-right-radius: 4px; }
-    .chat-row.thinking .bubble { color: var(--muted); font-style: italic; }
-    #reply-row { display: none; gap: 8px; margin-top: 12px; }
-    #reply-input {
-      flex: 1; min-width: 0; padding: 11px 14px;
-      border: 1px solid #cdd2e4; border-radius: 10px; font: inherit;
-    }
-    .hidden { display: none; }
-    #error-box {
-      display: none; align-items: flex-start; gap: 10px;
-      background: var(--danger-soft); border: 1px solid #fecaca; color: #991b1b;
-      padding: 12px 14px; border-radius: 12px; margin-bottom: 16px;
-    }
-    #error-box .msg { flex: 1; }
-    #error-box button { background: transparent; color: #991b1b; padding: 0 6px; font-size: 1.2rem; line-height: 1.2; }
-    #error-box button:hover:not(:disabled) { background: #fee2e2; }
-    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
-
-    @media (max-width: 520px) {
-      .container { padding: 20px 12px 40px; }
-      .card { padding: 16px; }
-      #dropzone { padding: 26px 12px; }
-      .actions button { width: 100%; }
-      .hide-mobile { display: none; }
-    }
-    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
-
-    /* Calm, professional refinements */
-    :root { --bg: #f7f8fa; --primary: #2f5fd0; --primary-dark: #2750b3; --primary-soft: #eef3fc; --line: #e5e8ee; }
-    body { background: var(--bg); }
-    .logo { background: var(--primary); box-shadow: none; border-radius: 12px; width: 44px; height: 44px; font-size: 1.3rem; }
-    header h1 { font-weight: 650; }
-    .card { box-shadow: 0 1px 2px rgba(16,24,40,0.05); border-radius: 12px; }
-    button:not(.secondary) { background: var(--primary); box-shadow: none; }
-    button:not(.secondary):hover:not(:disabled) { background: var(--primary-dark); }
-    button:not(.secondary):disabled { background: #a8b0bf; }
-    #dropzone { background: #fafbfd; border-color: #c9d0dd; }
-    #dropzone:hover, #dropzone.dragover { background: var(--primary-soft); border-color: var(--primary); }
-    .steps-list li::before { background: #e5e8ee; }
-    #results .card { animation: rise 0.25s ease both; }
-    @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    #loading { text-align: center; padding: 40px 20px; }
     .dots { display: inline-flex; gap: 5px; vertical-align: middle; margin-right: 10px; }
     .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: pulse 1.2s infinite ease-in-out; }
-    .dots i:nth-child(2) { animation-delay: 0.2s; }
-    .dots i:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes pulse { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01s !important; transition: none !important; } }
+    .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+    @keyframes pulse { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+    #loading .sub { color: var(--muted); font-size: .88rem; margin-top: 6px; }
+    #loading .skeleton { height: 10px; border-radius: 6px; margin: 14px auto 0; max-width: 320px; background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    #error-box { display: none; align-items: flex-start; gap: 10px; background: var(--danger-soft); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); color: var(--danger); padding: 12px 14px; border-radius: 12px; margin-bottom: 16px; }
+    #error-box .msg { flex: 1; }
+    #error-box button { background: transparent; border: 0; color: inherit; font-size: 1.2rem; line-height: 1; padding: 0 6px; }
+
+    /* Results */
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); }
+    .chip.err { background: var(--danger-soft); color: var(--danger); }
+    .chip.ok { background: var(--ok-soft); color: var(--ok); }
+    .chip:empty { display: none; }
+    #problem-text { font-size: 1.02rem; }
+    .progress { margin: 4px 0 14px; }
+    .progress .label { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
+    .segments { display: flex; gap: 4px; }
+    .segments i { flex: 1; height: 8px; border-radius: 4px; background: var(--ok); }
+    .segments i.err { background: var(--danger); }
+    .segments i.after { background: var(--line); }
+    .steps-list { list-style: none; counter-reset: s; }
+    .steps-list li { counter-increment: s; position: relative; padding: 9px 12px 9px 44px; margin-bottom: 6px; border-left: 4px solid var(--ok); border-radius: 8px; background: var(--surface-2); overflow-wrap: anywhere; }
+    .steps-list li::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); font-size: .74rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .steps-list li.error-line { border-left-color: var(--danger); background: var(--danger-soft); }
+    .steps-list li.error-line::before { background: var(--danger); color: #fff; }
+    .steps-list li.after-line { border-left-color: var(--line); opacity: .75; }
+    .steps-list li.after-line::before { background: var(--line); color: var(--muted); }
+    .steps-list.mono li { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .93rem; }
+    .observation { margin-top: 12px; color: var(--text); }
+    .tutor-question { background: var(--primary-soft); border-left: 4px solid var(--primary); padding: 14px; border-radius: 10px; margin-top: 12px; }
+    .tutor-question .eyebrow { color: var(--primary); margin-bottom: 4px; }
+    .notice { text-align: center; padding: 30px 16px; }
+    .notice .big { font-size: 2rem; }
+    .notice h2 { justify-content: center; }
+    .notice p { color: var(--muted); max-width: 420px; margin: 6px auto 0; }
+
+    /* Chat */
+    #chat { display: flex; flex-direction: column; gap: 12px; }
+    .msg-row { display: flex; gap: 10px; align-items: flex-end; animation: rise .25s ease both; }
+    .msg-row.student { flex-direction: row-reverse; }
+    .avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--primary); color: #fff; font-size: .72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .msg-row.student .avatar { background: var(--muted); }
+    [data-theme="dark"] .avatar { color: #0e1220; }
+    .bubble { padding: 10px 14px; border-radius: 16px; max-width: 82%; background: var(--surface-2); overflow-wrap: anywhere; }
+    .msg-row.tutor .bubble { background: var(--primary-soft); border-bottom-left-radius: 4px; }
+    .msg-row.student .bubble { background: var(--ok-soft); border-bottom-right-radius: 4px; }
+    .msg-row.success .bubble { background: var(--ok-soft); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); }
+    .msg-row.thinking .bubble { color: var(--muted); font-style: italic; }
+    @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    #reply-row { display: none; gap: 8px; margin-top: 14px; }
+    #reply-input { flex: 1; min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--surface); color: var(--text); }
+    .hint { color: var(--muted); font-size: .78rem; margin-top: 8px; }
+
+    footer { text-align: center; color: var(--muted); font-size: .82rem; padding: 20px 20px 36px; border-top: 1px solid var(--line); max-width: 1120px; margin: 0 auto; }
+    footer .keys { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .left { position: static; }
+      .hero { padding-top: 26px; }
+      .bar { width: 18px; }
+      .stepper { gap: 6px; }
+      .step { font-size: .82rem; gap: 6px; }
+      .hide-mobile { display: none; }
+      .topbar-inner { padding: 8px 12px; }
+      .container { padding: 0 12px 36px; }
+    }
+    @media (max-width: 520px) { .actions .btn { width: 100%; } .brand span.name { font-size: .95rem; } }
+    @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition: none !important; } }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="logo" aria-hidden="true">&#8721;</div>
-      <h1>Seekho AI Maths Tutor</h1>
-      <p>Upload a photo of the question and your attempt. The tutor will point to the line where your reasoning broke — it will not give you the answer.</p>
-    </header>
-
-    <div id="error-box" role="alert">
-      <div class="msg" id="error-msg"></div>
-      <button type="button" id="error-close" class="secondary" aria-label="Dismiss">&times;</button>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><div class="logo" aria-hidden="true">&#8721;</div><span class="name">Seekho AI Tutor</span></div>
+      <label class="field"><span class="hide-mobile">Language</span>
+        <select id="language" aria-label="Tutor language">
+          <option>English</option><option>Hinglish</option><option>Hindi</option><option>Kannada</option><option>Tamil</option><option>Telugu</option>
+        </select>
+      </label>
+      <button type="button" id="theme-btn" class="icon-btn" aria-label="Toggle dark mode" title="Toggle dark mode">&#9790;</button>
     </div>
-
-    <div class="card" id="upload-card">
-      <div id="dropzone" tabindex="0" role="button" aria-label="Choose a photo, or drag and drop, or paste">
-        <div class="icon" aria-hidden="true">&#128247;</div>
-        <div class="big">Drag &amp; drop your photo here</div>
-        <div class="small">or tap to browse <span class="hide-mobile">&middot; or paste with <kbd>Ctrl</kbd> + <kbd>V</kbd></span></div>
-      </div>
-      <input type="file" id="file-input" accept="image/*" hidden>
-
-      <div id="preview-wrap">
-        <img id="preview" alt="Your uploaded attempt">
-        <div class="preview-meta">
-          <span id="file-info"></span>
-        </div>
-      </div>
-
-      <div class="actions">
-        <button type="button" id="diagnose-btn" class="primary-btn">Diagnose my attempt</button>
-        <button type="button" id="clear-btn" class="secondary hidden">Clear / choose another</button>
-      </div>
-    </div>
-
-    <div id="loading" class="card" aria-live="polite">
-      <div><span class="dots"><i></i><i></i><i></i></span>Reading your handwriting...</div>
-      <div class="sub">This usually takes 5 to 15 seconds.</div>
-    </div>
-
-    <div id="results" class="hidden">
-      <div class="card">
-        <h2>Problem</h2>
-        <p id="problem-text"></p>
-      </div>
-
-      <div class="card">
-        <h2>Your steps <span id="error-type-badge" class="badge"></span></h2>
-        <ol id="steps-list" class="steps-list"></ol>
-        <p id="logic-text"></p>
-        <div id="question-box" class="tutor-question"></div>
-      </div>
-
-      <div class="card">
-        <h2>Talk to the tutor</h2>
-        <div id="chat" aria-live="polite"></div>
-        <div id="reply-row">
-          <input type="text" id="reply-input" placeholder='e.g. "I think I got the sign wrong"'>
-          <button type="button" id="reply-btn">Reply</button>
-        </div>
-      </div>
-
-      <div class="actions">
-        <button type="button" id="again-btn" class="secondary">Try another attempt</button>
-      </div>
-    </div>
-
-    <footer>Tip: you can also paste a screenshot straight from your clipboard.</footer>
   </div>
 
+  <div class="container">
+    <section class="hero">
+      <h1>Seekho AI Tutor</h1>
+      <p>Upload a photo of the question and your attempt. The tutor points to the line where your reasoning broke, without giving you the answer. Works for maths, science and coding.</p>
+    </section>
+
+    <div class="stepper" id="stepper" aria-label="Progress">
+      <div class="step active" id="st1"><span class="dot">1</span>Upload</div><span class="bar" id="bar1"></span>
+      <div class="step" id="st2"><span class="dot">2</span>Diagnose</div><span class="bar" id="bar2"></span>
+      <div class="step" id="st3"><span class="dot">3</span>Reflect</div>
+    </div>
+
+    <div id="error-box" role="alert"><div class="msg" id="error-msg"></div><button type="button" id="error-close" aria-label="Dismiss">&times;</button></div>
+
+    <div class="layout">
+      <aside class="left">
+        <div class="card" id="upload-card">
+          <div class="eyebrow">Your attempt</div>
+          <div id="dropzone" tabindex="0" role="button" aria-label="Choose a photo, or drag and drop, or paste">
+            <div class="icon" aria-hidden="true">&#128247;</div>
+            <div class="big">Drag &amp; drop your photo here</div>
+            <div class="small">or tap to browse <span class="hide-mobile">&middot; or paste with <kbd>Ctrl</kbd> + <kbd>V</kbd></span></div>
+          </div>
+          <input type="file" id="file-input" accept="image/*" hidden>
+          <div id="preview-wrap">
+            <img id="preview" alt="Your uploaded attempt">
+            <span id="file-info"></span>
+          </div>
+          <div class="actions">
+            <button type="button" id="diagnose-btn" class="btn grow">Diagnose my attempt</button>
+            <button type="button" id="clear-btn" class="btn secondary hidden">Clear</button>
+          </div>
+          <div class="samples">
+            <div class="eyebrow">No photo handy? Try a sample</div>
+            <div class="row">
+              <button type="button" class="btn secondary small" data-sample="a">Sample A<small>Minor sign slip</small></button>
+              <button type="button" class="btn secondary small" data-sample="b">Sample B<small>Stuck, cascading error</small></button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="right">
+        <div class="card" id="empty-state">
+          <div class="big" aria-hidden="true">&#128214;</div>
+          <h2>Your diagnosis will appear here</h2>
+          <ul class="tips">
+            <li>Include the question and every line of your working</li>
+            <li>Use good light and keep the page flat</li>
+            <li>Maths, physics, chemistry and code are detected automatically</li>
+          </ul>
+        </div>
+
+        <div class="card hidden" id="loading" aria-live="polite">
+          <div><span class="dots"><i></i><i></i><i></i></span><strong id="loading-text">Reading your handwriting...</strong></div>
+          <div class="sub">This usually takes 5 to 15 seconds.</div>
+          <div class="skeleton"></div><div class="skeleton" style="max-width:240px"></div>
+        </div>
+
+        <div class="card hidden" id="invalid">
+          <div class="notice">
+            <div class="big" aria-hidden="true">&#128247;</div>
+            <h2>Please send a clear photo</h2>
+            <p>I couldn't find a question with your written attempt in that picture. Take a sharp, well-lit photo of the problem and your working, then try again.</p>
+            <p id="invalid-reason" style="font-size:.85rem"></p>
+          </div>
+        </div>
+
+        <div id="results" class="hidden">
+          <div class="card">
+            <div class="chips"><span class="chip" id="subject-chip"></span><span class="chip err" id="error-type-badge"></span><span class="chip ok" id="resolved-chip" style="display:none">Resolved</span></div>
+            <div class="eyebrow">Problem</div>
+            <p id="problem-text"></p>
+          </div>
+
+          <div class="card">
+            <h2>Your steps</h2>
+            <div class="progress" id="progress">
+              <div class="label"><span id="progress-label"></span><span id="progress-right"></span></div>
+              <div class="segments" id="segments"></div>
+            </div>
+            <ol id="steps-list" class="steps-list"></ol>
+            <p id="observation" class="observation"></p>
+            <div id="question-box" class="tutor-question"><div class="eyebrow">Tutor asks</div><div id="question-text"></div></div>
+          </div>
+
+          <div class="card" id="chat-card">
+            <h2>Talk to the tutor</h2>
+            <div id="chat" aria-live="polite"></div>
+            <div id="reply-row">
+              <input type="text" id="reply-input" placeholder='e.g. "I think I got the sign wrong"' autocomplete="off">
+              <button type="button" id="reply-btn" class="btn">Send</button>
+            </div>
+            <div class="hint hide-mobile">Press <kbd>Enter</kbd> to send</div>
+          </div>
+
+          <div class="actions"><button type="button" id="again-btn" class="btn secondary">Try another attempt</button></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <footer>
+    <div class="keys">
+      <span><kbd>Ctrl</kbd> + <kbd>V</kbd> paste a screenshot</span>
+      <span><kbd>Enter</kbd> send reply</span>
+      <span><kbd>Esc</kbd> clear photo</span>
+    </div>
+    Seekho AI Tutor &middot; The tutor finds your first mistake. It never gives the final answer.
+  </footer>
+
   <script>
-    const fileInput = document.getElementById("file-input");
-    const dropzone = document.getElementById("dropzone");
-    const preview = document.getElementById("preview");
-    const previewWrap = document.getElementById("preview-wrap");
-    const fileInfo = document.getElementById("file-info");
-    const diagnoseBtn = document.getElementById("diagnose-btn");
-    const clearBtn = document.getElementById("clear-btn");
-    const againBtn = document.getElementById("again-btn");
-    const loading = document.getElementById("loading");
-    const results = document.getElementById("results");
-    const errorBox = document.getElementById("error-box");
-    const errorMsg = document.getElementById("error-msg");
-    const replyRow = document.getElementById("reply-row");
-    const replyInput = document.getElementById("reply-input");
-    const replyBtn = document.getElementById("reply-btn");
-    const chat = document.getElementById("chat");
+    const $ = (id) => document.getElementById(id);
+    const fileInput = $("file-input"), dropzone = $("dropzone"), preview = $("preview"),
+      previewWrap = $("preview-wrap"), fileInfo = $("file-info"), diagnoseBtn = $("diagnose-btn"),
+      clearBtn = $("clear-btn"), againBtn = $("again-btn"), loading = $("loading"), results = $("results"),
+      invalid = $("invalid"), emptyState = $("empty-state"), errorBox = $("error-box"), errorMsg = $("error-msg"),
+      replyRow = $("reply-row"), replyInput = $("reply-input"), replyBtn = $("reply-btn"), chat = $("chat"),
+      languageSel = $("language");
 
-    const MAX_BYTES = 3.5 * 1024 * 1024; // stay under the host's ~4.5 MB request limit
-    let currentFile = null;
-    let lastDiagnosis = null;
+    let currentFile = null, lastDiagnosis = null, history = [], busy = false;
 
-    function showError(message) {
-      errorMsg.textContent = message;
-      errorBox.style.display = "flex";
+    /* Theme and language */
+    $("theme-btn").addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("theme", next);
+      $("theme-btn").innerHTML = next === "dark" ? "&#9728;" : "&#9790;";
+    });
+    $("theme-btn").innerHTML = document.documentElement.getAttribute("data-theme") === "dark" ? "&#9728;" : "&#9790;";
+    languageSel.value = localStorage.getItem("language") || "English";
+    languageSel.addEventListener("change", () => localStorage.setItem("language", languageSel.value));
+
+    /* Stepper */
+    function setStep(n) {
+      [1, 2, 3].forEach((i) => {
+        const el = $("st" + i);
+        el.classList.toggle("active", i === n);
+        el.classList.toggle("done", i < n);
+        el.querySelector(".dot").textContent = i < n ? "\u2713" : i;
+      });
+      $("bar1").classList.toggle("done", n > 1);
+      $("bar2").classList.toggle("done", n > 2);
     }
+
+    /* Math rendering with fallback */
+    const mathReady = () => typeof window.renderMathInElement === "function";
+    const DELIMS = [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }];
+    function plain(s) { return mathReady() ? s : String(s).replace(/\$/g, ""); }
+    function typeset(el) {
+      if (mathReady()) {
+        try { renderMathInElement(el, { delimiters: DELIMS, throwOnError: false }); } catch (e) {}
+      }
+    }
+    function setText(el, text) { el.textContent = plain(text); typeset(el); }
+    window.addEventListener("load", () => {
+      if (!mathReady()) $("steps-list").classList.add("mono");
+      else if (lastDiagnosis) renderDiagnosis(lastDiagnosis, true);
+    });
+
+    function showError(message) { errorMsg.textContent = message; errorBox.style.display = "flex"; }
     function hideError() { errorBox.style.display = "none"; }
-    document.getElementById("error-close").addEventListener("click", hideError);
+    $("error-close").addEventListener("click", hideError);
 
-    function fmtSize(bytes) {
-      return bytes > 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.round(bytes / 1024) + " KB";
-    }
+    function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.round(b / 1024) + " KB"; }
 
-    // Shrink phone photos in the browser (max 1600 px, JPEG) so uploads are small and fast.
+    /* Shrink phone photos in the browser (max 1600 px, JPEG) so uploads are small and fast. */
     async function shrinkIfNeeded(file) {
       if (file.size <= 400 * 1024) return file;
       try {
@@ -312,98 +376,80 @@
         canvas.height = Math.round(bitmap.height * scale);
         canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-        if (blob && blob.size < file.size) {
-          return new File([blob], "attempt.jpg", { type: "image/jpeg" });
-        }
-      } catch (e) { /* fall through and send the original */ }
+        if (blob && blob.size < file.size) return new File([blob], "attempt.jpg", { type: "image/jpeg" });
+      } catch (e) { /* send the original */ }
       return file;
     }
 
     function setFile(file) {
       if (!file) return;
-      if (!file.type.startsWith("image/")) {
-        showError("That file is not an image. Please choose a photo (JPG, PNG, etc.).");
-        return;
-      }
+      if (!file.type.startsWith("image/")) { showError("That file is not an image. Please choose a photo (JPG, PNG, etc.)."); return; }
       hideError();
       currentFile = file;
       if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
       const url = URL.createObjectURL(file);
-      preview.dataset.url = url;
-      preview.src = url;
+      preview.dataset.url = url; preview.src = url;
       previewWrap.classList.add("show");
       dropzone.classList.add("hidden");
       clearBtn.classList.remove("hidden");
-      fileInfo.textContent = (file.name || "Pasted image") + " · " + fmtSize(file.size);
+      fileInfo.textContent = (file.name || "Pasted image") + " \u00b7 " + fmtSize(file.size);
     }
-
     function clearFile() {
-      currentFile = null;
-      fileInput.value = "";
-      previewWrap.classList.remove("show");
-      dropzone.classList.remove("hidden");
-      clearBtn.classList.add("hidden");
+      currentFile = null; fileInput.value = "";
+      previewWrap.classList.remove("show"); dropzone.classList.remove("hidden"); clearBtn.classList.add("hidden");
       preview.removeAttribute("src");
     }
-
     function resetAll() {
-      clearFile();
-      hideError();
-      results.classList.add("hidden");
-      chat.innerHTML = "";
-      lastDiagnosis = null;
+      clearFile(); hideError();
+      results.classList.add("hidden"); invalid.classList.add("hidden"); loading.classList.add("hidden");
+      emptyState.classList.remove("hidden");
+      chat.innerHTML = ""; history = []; lastDiagnosis = null; setStep(1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     dropzone.addEventListener("click", () => fileInput.click());
-    dropzone.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
-    });
+    dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
     fileInput.addEventListener("change", () => setFile(fileInput.files[0]));
     clearBtn.addEventListener("click", clearFile);
     againBtn.addEventListener("click", resetAll);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && currentFile && document.activeElement !== replyInput) clearFile(); });
 
-    // Drag and drop (anywhere on the page)
-    ["dragenter", "dragover"].forEach((ev) =>
-      document.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); }));
-    ["dragleave", "drop"].forEach((ev) =>
-      document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === "drop" || e.target === document.documentElement) dropzone.classList.remove("dragover"); }));
-    document.addEventListener("drop", (e) => {
-      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (f) setFile(f);
-    });
-
-    // Paste from clipboard (Ctrl+V / Cmd+V)
+    ["dragenter", "dragover"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === "drop" || e.target === document.documentElement) dropzone.classList.remove("dragover"); }));
+    document.addEventListener("drop", (e) => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) setFile(f); });
     document.addEventListener("paste", (e) => {
-      const items = (e.clipboardData && e.clipboardData.items) || [];
-      for (const item of items) {
-        if (item.kind === "file" && item.type.startsWith("image/")) {
-          e.preventDefault();
-          setFile(item.getAsFile());
-          return;
-        }
+      for (const item of (e.clipboardData && e.clipboardData.items) || []) {
+        if (item.kind === "file" && item.type.startsWith("image/")) { e.preventDefault(); setFile(item.getAsFile()); return; }
       }
     });
 
-    function addChatRow(who, text, extraClass) {
+    /* One-click samples */
+    document.querySelectorAll("[data-sample]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        hideError();
+        try {
+          const res = await fetch("/samples/" + btn.dataset.sample + ".png");
+          if (!res.ok) throw new Error("missing");
+          const blob = await res.blob();
+          setFile(new File([blob], "sample-" + btn.dataset.sample + ".png", { type: "image/png" }));
+          diagnoseBtn.click();
+        } catch (e) { showError("Could not load the sample image. Please upload your own photo."); }
+      });
+    });
+
+    function addChatRow(who, text, extra) {
       const row = document.createElement("div");
-      row.className = "chat-row " + who + (extraClass ? " " + extraClass : "");
-      const label = document.createElement("div");
-      label.className = "label";
-      label.textContent = who === "tutor" ? "Tutor" : "You";
-      const bubble = document.createElement("div");
-      bubble.className = "bubble";
-      bubble.textContent = text;
-      row.appendChild(label);
-      row.appendChild(bubble);
+      row.className = "msg-row " + who + (extra ? " " + extra : "");
+      const av = document.createElement("div"); av.className = "avatar"; av.textContent = who === "tutor" ? "AI" : "You";
+      const bubble = document.createElement("div"); bubble.className = "bubble";
+      setText(bubble, text);
+      row.appendChild(av); row.appendChild(bubble);
       chat.appendChild(row);
+      row.scrollIntoView({ block: "nearest", behavior: "smooth" });
       return row;
     }
 
-    async function readJson(res) {
-      try { return await res.json(); } catch (e) { return {}; }
-    }
-
+    async function readJson(res) { try { return await res.json(); } catch (e) { return {}; } }
     function friendlyError(res, data, fallback) {
       if (data && data.error) return data.error;
       if (res.status === 413) return "That photo is too large. Try a smaller or cropped photo.";
@@ -414,112 +460,128 @@
 
     diagnoseBtn.addEventListener("click", async () => {
       hideError();
-      if (!currentFile) {
-        showError("Pick, drop or paste a photo of your attempt first.");
-        return;
-      }
-
-      diagnoseBtn.disabled = true;
-      loading.style.display = "block";
-      results.classList.add("hidden");
-      chat.innerHTML = "";
-
+      if (!currentFile) { showError("Pick, drop or paste a photo of your attempt first."); return; }
+      if (busy) return;
+      busy = true; diagnoseBtn.disabled = true;
+      emptyState.classList.add("hidden"); results.classList.add("hidden"); invalid.classList.add("hidden");
+      loading.classList.remove("hidden"); chat.innerHTML = ""; history = []; setStep(2);
+      loading.scrollIntoView({ block: "nearest", behavior: "smooth" });
       try {
         const toSend = await shrinkIfNeeded(currentFile);
-        const formData = new FormData();
-        formData.append("file", toSend, toSend.name || "attempt.jpg");
-        const res = await fetch("/diagnose", { method: "POST", body: formData });
+        const fd = new FormData();
+        fd.append("file", toSend, toSend.name || "attempt.jpg");
+        fd.append("language", languageSel.value);
+        const res = await fetch("/diagnose", { method: "POST", body: fd });
         const data = await readJson(res);
         if (!res.ok) {
           showError(friendlyError(res, data, "Something went wrong while diagnosing."));
+          emptyState.classList.remove("hidden"); setStep(1);
           return;
         }
         lastDiagnosis = data;
         renderDiagnosis(data);
       } catch (err) {
         showError("Could not reach the server. Check your internet connection and try again.");
+        emptyState.classList.remove("hidden"); setStep(1);
       } finally {
-        diagnoseBtn.disabled = false;
-        loading.style.display = "none";
+        busy = false; diagnoseBtn.disabled = false; loading.classList.add("hidden");
       }
     });
 
-    function renderDiagnosis(data) {
-      document.getElementById("problem-text").textContent =
-        data.problem_statement || "(could not read the question)";
+    function renderDiagnosis(data, rerenderOnly) {
+      if (data.is_valid_attempt === false) {
+        $("invalid-reason").textContent = data.rejection_reason || "";
+        results.classList.add("hidden"); invalid.classList.remove("hidden"); setStep(1);
+        return;
+      }
+      invalid.classList.add("hidden");
+      $("subject-chip").textContent = data.subject || "Maths";
+      $("error-type-badge").textContent = data.error_type && data.error_type !== "none" ? data.error_type + " error" : "";
+      $("resolved-chip").style.display = "none";
+      setText($("problem-text"), data.problem_statement || "(could not read the question)");
 
-      const list = document.getElementById("steps-list");
-      list.innerHTML = "";
-      (data.steps || []).forEach((step, i) => {
+      const steps = data.steps || [], idx = data.first_error_line_index;
+      const list = $("steps-list"); list.innerHTML = "";
+      if (!mathReady()) list.classList.add("mono"); else list.classList.remove("mono");
+      steps.forEach((step, i) => {
         const li = document.createElement("li");
-        li.textContent = step;
-        if (i === data.first_error_line_index) li.classList.add("error-line");
+        setText(li, step);
+        if (idx >= 0 && i === idx) li.classList.add("error-line");
+        else if (idx >= 0 && i > idx) li.classList.add("after-line");
         list.appendChild(li);
       });
 
-      document.getElementById("error-type-badge").textContent =
-        data.error_type && data.error_type !== "none" ? data.error_type + " error" : "";
+      const seg = $("segments"); seg.innerHTML = "";
+      steps.forEach((_, i) => {
+        const s = document.createElement("i");
+        if (idx >= 0 && i === idx) s.className = "err"; else if (idx >= 0 && i > idx) s.className = "after";
+        seg.appendChild(s);
+      });
+      const good = idx >= 0 ? idx : steps.length;
+      $("progress-label").textContent = idx >= 0 ? good + " of " + steps.length + " lines on track" : "All " + steps.length + " lines on track";
+      $("progress-right").textContent = idx >= 0 ? "First slip: line " + (idx + 1) : "No slips found";
+      $("progress").classList.toggle("hidden", steps.length === 0);
 
-      const logic = document.getElementById("logic-text");
-      logic.textContent =
-        data.student_logic_reconstruction && data.student_logic_reconstruction !== "none"
-          ? "How you got there: " + data.student_logic_reconstruction
-          : "";
+      const obs = data.tutor_observation;
+      $("observation").textContent = "";
+      if (obs && obs !== "none") setText($("observation"), obs);
 
-      const questionBox = document.getElementById("question-box");
+      const q = data.socratic_question, qb = $("question-box"), qt = $("question-text");
+      qb.classList.remove("hidden");
       if (data.is_completely_stuck) {
-        questionBox.textContent = "This looks like a blank or off-track start. " + (data.socratic_question || "");
-      } else if (data.socratic_question && data.socratic_question !== "none") {
-        questionBox.textContent = "Tutor asks: " + data.socratic_question;
+        setText(qt, "This looks like a blank or off-track start. " + (q && q !== "none" ? q : ""));
+      } else if (q && q !== "none") {
+        setText(qt, q);
       } else {
-        questionBox.textContent = "This attempt looks correct. Well done.";
+        qt.textContent = "This attempt looks correct. Well done.";
+        $("resolved-chip").style.display = "inline-flex";
       }
 
-      if (data.socratic_question && data.socratic_question !== "none") {
-        addChatRow("tutor", data.socratic_question);
-      }
-
+      if (rerenderOnly) return;
+      if (q && q !== "none") { addChatRow("tutor", q); history.push({ role: "tutor", text: q }); }
       results.classList.remove("hidden");
       replyRow.style.display = "flex";
-      results.scrollIntoView({ behavior: "smooth" });
+      setStep(3);
+      results.scrollIntoView({ block: "start", behavior: "smooth" });
     }
 
     replyBtn.addEventListener("click", async () => {
       const reply = replyInput.value.trim();
-      if (!reply || !lastDiagnosis) return;
-
+      if (!reply || !lastDiagnosis || replyBtn.disabled) return;
       hideError();
       addChatRow("student", reply);
-      replyInput.value = "";
-      replyBtn.disabled = true;
+      replyInput.value = ""; replyBtn.disabled = true;
       const thinking = addChatRow("tutor", "Thinking...", "thinking");
-
+      const sentHistory = history.slice();
+      history.push({ role: "student", text: reply });
       try {
-        const formData = new FormData();
-        formData.append("problem", lastDiagnosis.problem_statement || "");
-        (lastDiagnosis.steps || []).forEach((step) => formData.append("steps", step));
-        formData.append("student_reply", reply);
-
-        const res = await fetch("/scaffold", { method: "POST", body: formData });
+        const fd = new FormData();
+        fd.append("problem", lastDiagnosis.problem_statement || "");
+        (lastDiagnosis.steps || []).forEach((s) => fd.append("steps", s));
+        fd.append("student_reply", reply);
+        fd.append("subject", lastDiagnosis.subject || "Maths");
+        fd.append("language", languageSel.value);
+        fd.append("history", JSON.stringify(sentHistory));
+        const res = await fetch("/scaffold", { method: "POST", body: fd });
         const data = await readJson(res);
         thinking.remove();
-        if (!res.ok) {
-          showError(friendlyError(res, data, "Something went wrong while scaffolding."));
-          return;
+        if (!res.ok) { showError(friendlyError(res, data, "Something went wrong while replying.")); history.pop(); return; }
+        const parts = [data.feedback, data.scaffold_question].filter(Boolean);
+        const text = parts.join(" ") || "Look once more at the line we marked.";
+        addChatRow("tutor", text, data.is_resolved ? "success" : "");
+        history.push({ role: "tutor", text });
+        if (data.is_resolved) {
+          $("resolved-chip").style.display = "inline-flex";
+          replyInput.placeholder = "Ask a follow-up, or try another attempt";
         }
-        addChatRow("tutor", data.scaffold_question || "Look once more at the line we marked.");
       } catch (err) {
-        thinking.remove();
+        thinking.remove(); history.pop();
         showError("Could not reach the server. Check your internet connection and try again.");
       } finally {
-        replyBtn.disabled = false;
-        replyInput.focus();
+        replyBtn.disabled = false; replyInput.focus();
       }
     });
-
-    replyInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") replyBtn.click();
-    });
+    replyInput.addEventListener("keydown", (e) => { if (e.key === "Enter") replyBtn.click(); });
   </script>
 </body>
 </html>
