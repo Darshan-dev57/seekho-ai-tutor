@@ -5,121 +5,217 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Seekho AI Maths Tutor</title>
   <style>
+    :root {
+      --bg: #f3f4fb;
+      --card: #ffffff;
+      --text: #1b2033;
+      --muted: #5b647c;
+      --line: #e3e6f1;
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --primary-soft: #eef0ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --ok-soft: #ecfdf5;
+      --radius: 16px;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: Arial, Helvetica, sans-serif;
-      background: #f4f6fb;
-      color: #1f2933;
-      line-height: 1.5;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(180deg, #e8eaff 0, var(--bg) 280px) no-repeat, var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
     }
-    .container { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
-    header { text-align: center; margin-bottom: 24px; }
-    header h1 { font-size: 1.8rem; }
-    header p { color: #52606d; margin-top: 6px; }
+    .container { max-width: 760px; margin: 0 auto; padding: 32px 16px 56px; }
+    header { text-align: center; margin-bottom: 28px; }
+    .logo {
+      width: 52px; height: 52px; margin: 0 auto 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #6366f1, #4338ca);
+      color: #fff; font-size: 1.6rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    }
+    header h1 { font-size: clamp(1.5rem, 5vw, 2rem); letter-spacing: -0.02em; }
+    header p { color: var(--muted); margin: 8px auto 0; max-width: 560px; }
     .card {
-      background: #fff;
-      border: 1px solid #e4e7eb;
-      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
       padding: 20px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 10px rgba(30, 40, 90, 0.05);
     }
-    .card h2 { font-size: 1.1rem; margin-bottom: 12px; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     button {
-      background: #2563eb;
+      font: inherit;
+      font-weight: 600;
+      background: var(--primary);
       color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 18px;
-      font-size: 1rem;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 11px 20px;
       cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
     }
-    button:disabled { background: #9aa5b1; cursor: not-allowed; }
-    button:hover:not(:disabled) { background: #1d4ed8; }
-    button:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-    input[type="file"] { display: block; margin-bottom: 12px; }
-    #preview { max-width: 100%; border-radius: 8px; margin-top: 12px; display: none; }
-    #loading { display: none; text-align: center; color: #2563eb; padding: 16px; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { background: #a5abc0; cursor: not-allowed; }
+    button:hover:not(:disabled) { background: var(--primary-dark); }
+    button.secondary { background: #fff; color: var(--text); border-color: var(--line); }
+    button.secondary:hover:not(:disabled) { background: #f4f5fb; }
+    button:focus-visible, input:focus-visible, #dropzone:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+
+    #dropzone {
+      border: 2px dashed #b9bff0;
+      background: var(--primary-soft);
+      border-radius: 14px;
+      padding: 34px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    #dropzone:hover, #dropzone.dragover { background: #e1e5ff; border-color: var(--primary); }
+    #dropzone .icon { font-size: 2.2rem; line-height: 1; }
+    #dropzone .big { font-weight: 600; margin-top: 8px; }
+    #dropzone .small { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    kbd {
+      font-family: inherit; font-size: 0.8rem;
+      background: #fff; border: 1px solid var(--line); border-bottom-width: 2px;
+      border-radius: 5px; padding: 1px 6px;
+    }
+    #preview-wrap { display: none; }
+    #preview-wrap.show { display: block; }
+    #preview {
+      display: block; width: 100%; max-height: 380px; object-fit: contain;
+      background: #f8f9fd; border: 1px solid var(--line); border-radius: 12px;
+    }
+    .preview-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 0.85rem; flex-wrap: wrap; }
+    .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .actions .primary-btn { flex: 1; min-width: 180px; }
+
+    #loading {
+      display: none; text-align: center; color: var(--primary-dark);
+      padding: 22px 16px; font-weight: 500;
+    }
+    #loading .sub { color: var(--muted); font-weight: 400; font-size: 0.9rem; margin-top: 4px; }
     .spinner {
-      display: inline-block;
-      width: 18px; height: 18px;
-      border: 3px solid #bfdbfe;
-      border-top-color: #2563eb;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      vertical-align: middle;
-      margin-right: 8px;
+      display: inline-block; width: 22px; height: 22px;
+      border: 3px solid #c7cbf7; border-top-color: var(--primary);
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+      vertical-align: middle; margin-right: 10px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .steps-list { padding-left: 22px; }
+
+    .steps-list { list-style: none; counter-reset: s; }
     .steps-list li {
-      padding: 6px 10px;
-      margin-bottom: 4px;
-      border-left: 3px solid #e4e7eb;
-      font-family: "Courier New", monospace;
-      background: #f8fafc;
+      counter-increment: s;
+      position: relative;
+      padding: 9px 12px 9px 44px;
+      margin-bottom: 6px;
+      border-left: 4px solid var(--line);
+      border-radius: 8px;
+      background: #f8f9fd;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      overflow-wrap: anywhere;
     }
-    .steps-list li.error-line {
-      border-left-color: #dc2626;
-      background: #fef2f2;
+    .steps-list li::before {
+      content: counter(s);
+      position: absolute; left: 12px; top: 9px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #e3e6f1; color: var(--muted);
+      font-size: 0.75rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      font-family: system-ui, sans-serif;
     }
+    .steps-list li.error-line { border-left-color: var(--danger); background: var(--danger-soft); }
+    .steps-list li.error-line::before { background: var(--danger); color: #fff; }
     .tutor-question {
-      background: #eff6ff;
-      border-left: 3px solid #2563eb;
-      padding: 12px;
-      border-radius: 6px;
-      margin-top: 12px;
+      background: var(--primary-soft);
+      border-left: 4px solid var(--primary);
+      padding: 14px;
+      border-radius: 10px;
+      margin-top: 14px;
     }
     .badge {
-      display: inline-block;
-      background: #e0e7ff;
-      color: #3730a3;
-      border-radius: 999px;
-      padding: 2px 10px;
-      font-size: 0.8rem;
+      display: inline-block; background: #fee2e2; color: #991b1b;
+      border-radius: 999px; padding: 2px 10px; font-size: 0.78rem; font-weight: 600;
     }
-    #chat { margin-top: 12px; }
-    .chat-row { margin-bottom: 10px; }
-    .chat-row .label { font-size: 0.8rem; color: #52606d; }
-    .chat-row .bubble { padding: 10px 12px; border-radius: 8px; background: #f1f5f9; }
-    .chat-row.tutor .bubble { background: #eff6ff; }
-    .chat-row.student .bubble { background: #ecfdf5; }
+    .badge:empty { display: none; }
+    #logic-text { margin-top: 12px; color: var(--muted); }
+    #chat { margin-top: 4px; }
+    .chat-row { margin-bottom: 12px; display: flex; flex-direction: column; }
+    .chat-row .label { font-size: 0.75rem; color: var(--muted); margin-bottom: 2px; }
+    .chat-row .bubble { padding: 10px 14px; border-radius: 14px; max-width: 90%; background: #f1f3fa; overflow-wrap: anywhere; }
+    .chat-row.tutor .bubble { background: var(--primary-soft); border-bottom-left-radius: 4px; align-self: flex-start; }
+    .chat-row.student { align-items: flex-end; }
+    .chat-row.student .bubble { background: var(--ok-soft); border-bottom-right-radius: 4px; }
+    .chat-row.thinking .bubble { color: var(--muted); font-style: italic; }
     #reply-row { display: none; gap: 8px; margin-top: 12px; }
     #reply-input {
-      flex: 1;
-      padding: 10px;
-      border: 1px solid #cbd2d9;
-      border-radius: 8px;
-      font-size: 1rem;
+      flex: 1; min-width: 0; padding: 11px 14px;
+      border: 1px solid #cdd2e4; border-radius: 10px; font: inherit;
     }
     .hidden { display: none; }
     #error-box {
-      display: none;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #b91c1c;
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 16px;
+      display: none; align-items: flex-start; gap: 10px;
+      background: var(--danger-soft); border: 1px solid #fecaca; color: #991b1b;
+      padding: 12px 14px; border-radius: 12px; margin-bottom: 16px;
     }
+    #error-box .msg { flex: 1; }
+    #error-box button { background: transparent; color: #991b1b; padding: 0 6px; font-size: 1.2rem; line-height: 1.2; }
+    #error-box button:hover:not(:disabled) { background: #fee2e2; }
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
+
+    @media (max-width: 520px) {
+      .container { padding: 20px 12px 40px; }
+      .card { padding: 16px; }
+      #dropzone { padding: 26px 12px; }
+      .actions button { width: 100%; }
+      .hide-mobile { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
+      <div class="logo" aria-hidden="true">&#8721;</div>
       <h1>Seekho AI Maths Tutor</h1>
       <p>Upload a photo of the question and your attempt. The tutor will point to the line where your reasoning broke — it will not give you the answer.</p>
     </header>
 
-    <div id="error-box"></div>
-
-    <div class="card">
-      <input type="file" id="file-input" accept="image/*">
-      <img id="preview" alt="Your uploaded attempt">
-      <br>
-      <button id="diagnose-btn">Diagnose my attempt</button>
+    <div id="error-box" role="alert">
+      <div class="msg" id="error-msg"></div>
+      <button type="button" id="error-close" class="secondary" aria-label="Dismiss">&times;</button>
     </div>
 
-    <div id="loading"><span class="spinner"></span>Reading your handwriting...</div>
+    <div class="card" id="upload-card">
+      <div id="dropzone" tabindex="0" role="button" aria-label="Choose a photo, or drag and drop, or paste">
+        <div class="icon" aria-hidden="true">&#128247;</div>
+        <div class="big">Drag &amp; drop your photo here</div>
+        <div class="small">or tap to browse <span class="hide-mobile">&middot; or paste with <kbd>Ctrl</kbd> + <kbd>V</kbd></span></div>
+      </div>
+      <input type="file" id="file-input" accept="image/*" hidden>
+
+      <div id="preview-wrap">
+        <img id="preview" alt="Your uploaded attempt">
+        <div class="preview-meta">
+          <span id="file-info"></span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="diagnose-btn" class="primary-btn">Diagnose my attempt</button>
+        <button type="button" id="clear-btn" class="secondary hidden">Clear / choose another</button>
+      </div>
+    </div>
+
+    <div id="loading" class="card" aria-live="polite">
+      <div><span class="spinner"></span>Reading your handwriting...</div>
+      <div class="sub">This usually takes 5 to 15 seconds.</div>
+    </div>
 
     <div id="results" class="hidden">
       <div class="card">
@@ -130,51 +226,150 @@
       <div class="card">
         <h2>Your steps <span id="error-type-badge" class="badge"></span></h2>
         <ol id="steps-list" class="steps-list"></ol>
-        <p id="logic-text" style="margin-top:12px;color:#52606d;"></p>
+        <p id="logic-text"></p>
         <div id="question-box" class="tutor-question"></div>
       </div>
 
       <div class="card">
         <h2>Talk to the tutor</h2>
-        <div id="chat"></div>
+        <div id="chat" aria-live="polite"></div>
         <div id="reply-row">
           <input type="text" id="reply-input" placeholder='e.g. "I think I got the sign wrong"'>
-          <button id="reply-btn">Reply</button>
+          <button type="button" id="reply-btn">Reply</button>
         </div>
       </div>
+
+      <div class="actions">
+        <button type="button" id="again-btn" class="secondary">Try another attempt</button>
+      </div>
     </div>
+
+    <footer>Tip: you can also paste a screenshot straight from your clipboard.</footer>
   </div>
 
   <script>
     const fileInput = document.getElementById("file-input");
+    const dropzone = document.getElementById("dropzone");
     const preview = document.getElementById("preview");
+    const previewWrap = document.getElementById("preview-wrap");
+    const fileInfo = document.getElementById("file-info");
     const diagnoseBtn = document.getElementById("diagnose-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const againBtn = document.getElementById("again-btn");
     const loading = document.getElementById("loading");
     const results = document.getElementById("results");
     const errorBox = document.getElementById("error-box");
+    const errorMsg = document.getElementById("error-msg");
     const replyRow = document.getElementById("reply-row");
     const replyInput = document.getElementById("reply-input");
     const replyBtn = document.getElementById("reply-btn");
     const chat = document.getElementById("chat");
 
+    const MAX_BYTES = 3.5 * 1024 * 1024; // stay under the host's ~4.5 MB request limit
+    let currentFile = null;
     let lastDiagnosis = null;
 
-    fileInput.addEventListener("change", () => {
-      const file = fileInput.files[0];
-      if (file) {
-        preview.src = URL.createObjectURL(file);
-        preview.style.display = "block";
+    function showError(message) {
+      errorMsg.textContent = message;
+      errorBox.style.display = "flex";
+    }
+    function hideError() { errorBox.style.display = "none"; }
+    document.getElementById("error-close").addEventListener("click", hideError);
+
+    function fmtSize(bytes) {
+      return bytes > 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.round(bytes / 1024) + " KB";
+    }
+
+    // Shrink big phone photos in the browser so uploads stay small and fast.
+    async function shrinkIfNeeded(file) {
+      if (file.size <= MAX_BYTES) return file;
+      try {
+        const bitmap = await createImageBitmap(file);
+        let scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+        for (let i = 0; i < 4; i++) {
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(bitmap.width * scale);
+          canvas.height = Math.round(bitmap.height * scale);
+          canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+          if (blob && blob.size <= MAX_BYTES) {
+            return new File([blob], "attempt.jpg", { type: "image/jpeg" });
+          }
+          scale *= 0.7;
+        }
+      } catch (e) { /* fall through and send the original */ }
+      return file;
+    }
+
+    function setFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showError("That file is not an image. Please choose a photo (JPG, PNG, etc.).");
+        return;
+      }
+      hideError();
+      currentFile = file;
+      if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+      const url = URL.createObjectURL(file);
+      preview.dataset.url = url;
+      preview.src = url;
+      previewWrap.classList.add("show");
+      dropzone.classList.add("hidden");
+      clearBtn.classList.remove("hidden");
+      fileInfo.textContent = (file.name || "Pasted image") + " · " + fmtSize(file.size);
+    }
+
+    function clearFile() {
+      currentFile = null;
+      fileInput.value = "";
+      previewWrap.classList.remove("show");
+      dropzone.classList.remove("hidden");
+      clearBtn.classList.add("hidden");
+      preview.removeAttribute("src");
+    }
+
+    function resetAll() {
+      clearFile();
+      hideError();
+      results.classList.add("hidden");
+      chat.innerHTML = "";
+      lastDiagnosis = null;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+    });
+    fileInput.addEventListener("change", () => setFile(fileInput.files[0]));
+    clearBtn.addEventListener("click", clearFile);
+    againBtn.addEventListener("click", resetAll);
+
+    // Drag and drop (anywhere on the page)
+    ["dragenter", "dragover"].forEach((ev) =>
+      document.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach((ev) =>
+      document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === "drop" || e.target === document.documentElement) dropzone.classList.remove("dragover"); }));
+    document.addEventListener("drop", (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) setFile(f);
+    });
+
+    // Paste from clipboard (Ctrl+V / Cmd+V)
+    document.addEventListener("paste", (e) => {
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      for (const item of items) {
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          e.preventDefault();
+          setFile(item.getAsFile());
+          return;
+        }
       }
     });
 
-    function showError(message) {
-      errorBox.textContent = message;
-      errorBox.style.display = "block";
-    }
-
-    function addChatRow(who, text) {
+    function addChatRow(who, text, extraClass) {
       const row = document.createElement("div");
-      row.className = "chat-row " + who;
+      row.className = "chat-row " + who + (extraClass ? " " + extraClass : "");
       const label = document.createElement("div");
       label.className = "label";
       label.textContent = who === "tutor" ? "Tutor" : "You";
@@ -184,13 +379,25 @@
       row.appendChild(label);
       row.appendChild(bubble);
       chat.appendChild(row);
+      return row;
+    }
+
+    async function readJson(res) {
+      try { return await res.json(); } catch (e) { return {}; }
+    }
+
+    function friendlyError(res, data, fallback) {
+      if (data && data.error) return data.error;
+      if (res.status === 413) return "That photo is too large. Try a smaller or cropped photo.";
+      if (res.status === 429) return "The tutor is busy right now. Wait a few seconds and try again.";
+      if (res.status >= 500) return "The tutor had a problem reading that. Please try again, or use a clearer photo.";
+      return fallback;
     }
 
     diagnoseBtn.addEventListener("click", async () => {
-      errorBox.style.display = "none";
-      const file = fileInput.files[0];
-      if (!file) {
-        showError("Pick a photo of your attempt first.");
+      hideError();
+      if (!currentFile) {
+        showError("Pick, drop or paste a photo of your attempt first.");
         return;
       }
 
@@ -200,18 +407,19 @@
       chat.innerHTML = "";
 
       try {
+        const toSend = await shrinkIfNeeded(currentFile);
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", toSend, toSend.name || "attempt.jpg");
         const res = await fetch("/diagnose", { method: "POST", body: formData });
-        const data = await res.json();
+        const data = await readJson(res);
         if (!res.ok) {
-          showError(data.error || "Something went wrong while diagnosing.");
+          showError(friendlyError(res, data, "Something went wrong while diagnosing."));
           return;
         }
         lastDiagnosis = data;
         renderDiagnosis(data);
       } catch (err) {
-        showError("Could not reach the server. Is uvicorn running?");
+        showError("Could not reach the server. Check your internet connection and try again.");
       } finally {
         diagnoseBtn.disabled = false;
         loading.style.display = "none";
@@ -262,9 +470,11 @@
       const reply = replyInput.value.trim();
       if (!reply || !lastDiagnosis) return;
 
+      hideError();
       addChatRow("student", reply);
       replyInput.value = "";
       replyBtn.disabled = true;
+      const thinking = addChatRow("tutor", "Thinking...", "thinking");
 
       try {
         const formData = new FormData();
@@ -273,16 +483,19 @@
         formData.append("student_reply", reply);
 
         const res = await fetch("/scaffold", { method: "POST", body: formData });
-        const data = await res.json();
+        const data = await readJson(res);
+        thinking.remove();
         if (!res.ok) {
-          showError(data.error || "Something went wrong while scaffolding.");
+          showError(friendlyError(res, data, "Something went wrong while scaffolding."));
           return;
         }
         addChatRow("tutor", data.scaffold_question || "Look once more at the line we marked.");
       } catch (err) {
-        showError("Could not reach the server. Is uvicorn running?");
+        thinking.remove();
+        showError("Could not reach the server. Check your internet connection and try again.");
       } finally {
         replyBtn.disabled = false;
+        replyInput.focus();
       }
     });
 
