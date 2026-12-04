@@ -6,6 +6,22 @@ An AI tutor that finds the first line where a student's reasoning broke, and ask
 
 The student uploads a photo of the question and their handwritten attempt. The tutor reconstructs the student's thinking, points at the broken line, and starts a short Socratic chat. It never solves the problem and never reveals the final answer.
 
+## Demo video
+
+[![Watch the demo](docs/poster.png)](https://github.com/Darshan-dev57/seekho-ai-tutor/blob/main/docs/demo.mp4)
+
+About 3.5 minutes, narrated with a synthetic voice. Click the image to play it (GitHub opens the mp4 player). Everything in the video is recorded from the live site with real model calls. Nothing is mocked. The captions are overlays added for the recording.
+
+## Screenshots
+
+| Diagnosis | Socratic chat |
+|---|---|
+| ![Diagnosis](docs/screenshots/diagnosis.png) | ![Chat](docs/screenshots/chat.png) |
+| Resolved | Hindi |
+| ![Resolved](docs/screenshots/resolved.png) | ![Hindi](docs/screenshots/hindi.png) |
+| Non-maths rejection | Dark mode |
+| ![Rejection](docs/screenshots/rejection.png) | ![Dark](docs/screenshots/dark.png) |
+
 ## Features
 
 - **Photo in, diagnosis out.** Upload, drag and drop, or paste a photo. Phone photos are shrunk in the browser before upload.
