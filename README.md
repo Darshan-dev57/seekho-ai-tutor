@@ -1,3 +1,11 @@
+---
+title: Seekho AI Tutor
+emoji: 🧮
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+---
 # Seekho AI Maths Tutor — Stage 1
 
 Seekho helps learners across India learn in their own languages. This
