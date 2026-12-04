@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seekho AI Maths Tutor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f6fb;
+      color: #1f2933;
+      line-height: 1.5;
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { font-size: 1.8rem; }
+    header p { color: #52606d; margin-top: 6px; }
+    .card {
+      background: #fff;
+      border: 1px solid #e4e7eb;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 12px; }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:disabled { background: #9aa5b1; cursor: not-allowed; }
+    input[type="file"] { display: block; margin-bottom: 12px; }
+    #preview { max-width: 100%; border-radius: 8px; margin-top: 12px; display: none; }
+    #loading { display: none; text-align: center; color: #2563eb; padding: 16px; }
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 3px solid #bfdbfe;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .steps-list { padding-left: 22px; }
+    .steps-list li {
+      padding: 6px 10px;
+      margin-bottom: 4px;
+      border-left: 3px solid #e4e7eb;
+      font-family: "Courier New", monospace;
+      background: #f8fafc;
+    }
+    .steps-list li.error-line {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+    }
+    .tutor-question {
+      background: #eff6ff;
+      border-left: 3px solid #2563eb;
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 12px;
+    }
+    .badge {
+      display: inline-block;
+      background: #e0e7ff;
+      color: #3730a3;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.8rem;
+    }
+    #chat { margin-top: 12px; }
+    .chat-row { margin-bottom: 10px; }
+    .chat-row .label { font-size: 0.8rem; color: #52606d; }
+    .chat-row .bubble { padding: 10px 12px; border-radius: 8px; background: #f1f5f9; }
+    .chat-row.tutor .bubble { background: #eff6ff; }
+    .chat-row.student .bubble { background: #ecfdf5; }
+    #reply-row { display: none; gap: 8px; margin-top: 12px; }
+    #reply-input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #cbd2d9;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    .hidden { display: none; }
+    #error-box {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Seekho AI Maths Tutor</h1>
+      <p>Upload a photo of the question and your attempt. The tutor will point to the line where your reasoning broke — it will not give you the answer.</p>
+    </header>
+
+    <div id="error-box"></div>
+
+    <div class="card">
+      <input type="file" id="file-input" accept="image/*">
+      <img id="preview" alt="Your uploaded attempt">
+      <br>
+      <button id="diagnose-btn">Diagnose my attempt</button>
+    </div>
+
+    <div id="loading"><span class="spinner"></span>Reading your handwriting...</div>
+
+    <div id="results" class="hidden">
+      <div class="card">
+        <h2>Problem</h2>
+        <p id="problem-text"></p>
+      </div>
+
+      <div class="card">
+        <h2>Your steps <span id="error-type-badge" class="badge"></span></h2>
+        <ol id="steps-list" class="steps-list"></ol>
+        <p id="logic-text" style="margin-top:12px;color:#52606d;"></p>
+        <div id="question-box" class="tutor-question"></div>
+      </div>
+
+      <div class="card">
+        <h2>Talk to the tutor</h2>
+        <div id="chat"></div>
+        <div id="reply-row">
+          <input type="text" id="reply-input" placeholder='e.g. "I think I got the sign wrong"'>
+          <button id="reply-btn">Reply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("file-input");
+    const preview = document.getElementById("preview");
+    const diagnoseBtn = document.getElementById("diagnose-btn");
+    const loading = document.getElementById("loading");
+    const results = document.getElementById("results");
+    const errorBox = document.getElementById("error-box");
+    const replyRow = document.getElementById("reply-row");
+    const replyInput = document.getElementById("reply-input");
+    const replyBtn = document.getElementById("reply-btn");
+    const chat = document.getElementById("chat");
+
+    let lastDiagnosis = null;
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+      }
+    });
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.style.display = "block";
+    }
+
+    function addChatRow(who, text) {
+      const row = document.createElement("div");
+      row.className = "chat-row " + who;
+      const label = document.createElement("div");
+      label.className = "label";
+      label.textContent = who === "tutor" ? "Tutor" : "You";
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      row.appendChild(label);
+      row.appendChild(bubble);
+      chat.appendChild(row);
+    }
+
+    diagnoseBtn.addEventListener("click", async () => {
+      errorBox.style.display = "none";
+      const file = fileInput.files[0];
+      if (!file) {
+        showError("Pick a photo of your attempt first.");
+        return;
+      }
+
+      diagnoseBtn.disabled = true;
+      loading.style.display = "block";
+      results.classList.add("hidden");
+      chat.innerHTML = "";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        const res = await fetch("/diagnose", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Something went wrong while diagnosing.");
+          return;
+        }
+        lastDiagnosis = data;
+        renderDiagnosis(data);
+      } catch (err) {
+        showError("Could not reach the server. Is uvicorn running?");
+      } finally {
+        diagnoseBtn.disabled = false;
+        loading.style.display = "none";
+      }
+    });
+
+    function renderDiagnosis(data) {
+      document.getElementById("problem-text").textContent =
+        data.problem_statement || "(could not read the question)";
+
+      const list = document.getElementById("steps-list");
+      list.innerHTML = "";
+      (data.steps || []).forEach((step, i) => {
+        const li = document.createElement("li");
+        li.textContent = step;
+        if (i === data.first_error_line_index) li.classList.add("error-line");
+        list.appendChild(li);
+      });
+
+      document.getElementById("error-type-badge").textContent =
+        data.error_type && data.error_type !== "none" ? data.error_type + " error" : "";
+
+      const logic = document.getElementById("logic-text");
+      logic.textContent =
+        data.student_logic_reconstruction && data.student_logic_reconstruction !== "none"
+          ? "How you got there: " + data.student_logic_reconstruction
+          : "";
+
+      const questionBox = document.getElementById("question-box");
+      if (data.is_completely_stuck) {
+        questionBox.textContent = "This looks like a blank or off-track start. " + (data.socratic_question || "");
+      } else if (data.socratic_question && data.socratic_question !== "none") {
+        questionBox.textContent = "Tutor asks: " + data.socratic_question;
+      } else {
+        questionBox.textContent = "This attempt looks correct. Well done.";
+      }
+
+      if (data.socratic_question && data.socratic_question !== "none") {
+        addChatRow("tutor", data.socratic_question);
+      }
+
+      results.classList.remove("hidden");
+      replyRow.style.display = "flex";
+      results.scrollIntoView({ behavior: "smooth" });
+    }
+
+    replyBtn.addEventListener("click", async () => {
+      const reply = replyInput.value.trim();
+      if (!reply || !lastDiagnosis) return;
+
+      addChatRow("student", reply);
+      replyInput.value = "";
+      replyBtn.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append("problem", lastDiagnosis.problem_statement || "");
+        (lastDiagnosis.steps || []).forEach((step) => formData.append("steps", step));
+        formData.append("student_reply", reply);
+
+        const res = await fetch("/scaffold", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Something went wrong while scaffolding.");
+          return;
+        }
+        addChatRow("tutor", data.scaffold_question || "Look once more at the line we marked.");
+      } catch (err) {
+        showError("Could not reach the server. Is uvicorn running?");
+      } finally {
+        replyBtn.disabled = false;
+      }
+    });
+
+    replyInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") replyBtn.click();
+    });
+  </script>
+</body>
+</html>
