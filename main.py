@@ -5,7 +5,7 @@ from io import BytesIO
 
 import google.generativeai as genai
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Request, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from PIL import Image
@@ -30,6 +30,15 @@ Analyse the image. Return STRICT JSON only, no markdown formatting, no backticks
   "socratic_question": "<Ask ONE question that points to the error without revealing the correct next step. If perfect, put 'none'>",
   "is_completely_stuck": <boolean. true if the attempt is blank or entirely wrong>
 }"""
+
+# The JSON braces in the example answer are doubled so .format() leaves them
+# alone; the model receives exactly the single-braced string.
+SCAFFOLD_PROMPT = """A Class 10 student is stuck on this problem: {problem}
+Their attempt so far: {steps}
+They answered your previous hint with: "{student_reply}"
+
+They are still confused. Do NOT give the answer. Decompose the problem into ONE smaller sub-question that tests the missing concept. Return STRICT JSON only, no markdown.
+{{"scaffold_question": "<one sub-question>"}}"""
 
 app = FastAPI(title="Seekho AI Maths Tutor")
 templates = Jinja2Templates(directory="templates")
@@ -74,6 +83,31 @@ async def diagnose(file: UploadFile = File(...)):
 
 
 @app.post("/scaffold")
-async def scaffold():
-    # TODO: one smaller sub-question for a student who is still stuck
-    return {"status": "not implemented"}
+async def scaffold(
+    problem: str = Form(...),
+    steps: list[str] = Form(...),
+    student_reply: str = Form(...),
+):
+    """Give a stuck student one smaller sub-question, never the answer."""
+    if not GEMINI_API_KEY:
+        return JSONResponse(
+            status_code=500,
+            content={"error": "GEMINI_API_KEY is not set. Add it to your .env file."},
+        )
+
+    prompt = SCAFFOLD_PROMPT.format(
+        problem=problem,
+        steps="\n".join(steps),
+        student_reply=student_reply,
+    )
+
+    model = genai.GenerativeModel(MODEL_NAME)
+    response = model.generate_content(prompt)
+
+    try:
+        return json.loads(response.text)
+    except json.JSONDecodeError:
+        return JSONResponse(
+            status_code=502,
+            content={"error": "The model did not return valid JSON.", "raw": response.text},
+        )
