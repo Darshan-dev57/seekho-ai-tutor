@@ -43,3 +43,13 @@ uvicorn main:app --reload
 ```
 
 Then open http://127.0.0.1:8000
+
+## Demo Video
+
+[Insert Link Here]
+
+## Libraries Used
+
+- **FastAPI** (with Uvicorn) for the backend and templating.
+- **Google Gemini 1.5 Flash** (`google-generativeai`) for reading the
+  handwriting and reasoning about the student's steps.
