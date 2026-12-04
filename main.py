@@ -2,6 +2,7 @@ import base64
 import json
 import os
 import re
+from pathlib import Path
 from io import BytesIO
 
 import google.generativeai as genai
@@ -16,7 +17,8 @@ load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 genai.configure(api_key=GEMINI_API_KEY)
 
-MODEL_NAME = "gemini-1.5-flash"
+# gemini-1.5-flash is retired; override with the GEMINI_MODEL env var when models rotate.
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 
 DIAGNOSIS_PROMPT = """You are a Class 10 maths tutor in India. A student uploaded their handwritten attempt.
 Your job is NOT to solve the problem. Find the FIRST line where their reasoning breaks.
@@ -50,13 +52,13 @@ def parse_model_json(text):
     return json.loads(cleaned)
 
 app = FastAPI(title="Seekho AI Maths Tutor")
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
 
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     """Serve the single-page tutor UI."""
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request, "index.html")
 
 
 @app.post("/diagnose")
