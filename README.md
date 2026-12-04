@@ -1,74 +1,52 @@
----
-title: Seekho AI Tutor
-emoji: 🧮
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
----
-# Seekho AI Tutor — Stage 1
+# Seekho AI Tutor
 
-Seekho helps learners across India learn in their own languages. This
-prototype is an AI tutor built for Class 10 maths and it works for science and
-coding too. When a student gets a question wrong, they rarely need the full answer. They need to see where
-their own thinking broke, the way a good teacher points at one line in their
-notebook.
+**Live demo: https://seekho-ai-tutor.vercel.app**
 
-The student uploads a photo of their handwritten attempt. The tutor finds the
-first line where the reasoning broke and asks one guiding question. It never
-solves the problem and never reveals the answer.
+An AI tutor that finds the first line where a student's reasoning broke, and asks one guiding question instead of giving the answer. Built for Seekho's Class 10 Maths brief, and it also works for physics, chemistry and coding.
 
-## Approach
+The student uploads a photo of the question and their handwritten attempt. The tutor reconstructs the student's thinking, points at the broken line, and starts a short Socratic chat. It never solves the problem and never reveals the final answer.
 
-**Simulated-Student Verification.** Before the tutor may ask anything, the AI
-is forced to reconstruct the student's flawed logic in the student's own
-steps: how did this line follow from the last one, in their head? A diagnosis
-that cannot explain the student's thinking is not a diagnosis. This keeps the
-tutor honest and stops it from printing a generic perfect solution.
+## Features
 
-**Socratic Fading.** The first hint only points at the broken line. If the
-student answers well, the tutor steps back. If the student stays confused,
-the tutor fades toward more help by decomposing the problem into one smaller
-sub-question that tests the missing concept. It never lands on the answer.
+- **Photo in, diagnosis out.** Upload, drag and drop, or paste a photo. Phone photos are shrunk in the browser before upload.
+- **First-error diagnosis.** Each step is shown with the first broken line marked, an error type (conceptual, procedural, representational, strategic) and a progress bar of lines on track.
+- **Socratic chat that remembers.** The tutor gets the whole conversation, gives one smaller sub-question at a time, and when the student fixes the step it praises them and helps them finish.
+- **Subject auto-detection.** Maths, Physics, Chemistry or Coding is detected from the image in the same request. Maths is the default.
+- **Six languages.** English, Hinglish, Hindi, Kannada, Tamil and Telugu.
+- **Not-a-problem guard.** A shopping list or a blurry photo gets a friendly "send a clear photo" message, and no lines are marked as errors.
+- **Clean maths** rendered with KaTeX, with a plain-text fallback.
+- **Try Sample A / B** buttons run the demo profiles below without uploading anything.
+- **Dark mode**, mobile layout, keyboard shortcuts (`Ctrl+V` paste, `Enter` send, `Esc` clear).
+
+## How it works
+
+1. **Simulated-Student Verification.** Before the tutor may ask anything, the model must reconstruct the student's flawed logic from their own steps: how did this line follow from the last one, in their head? A diagnosis that cannot explain the student's thinking is not a diagnosis. This keeps the tutor honest and stops it from printing a generic perfect solution.
+2. **Socratic Fading.** The first hint only points at the broken line. If the student answers well, the tutor steps back. If the student stays confused, the tutor decomposes the problem into one smaller sub-question that tests the missing concept. It never lands on the answer.
+3. **Resolution.** When the student corrects the step, the tutor sets `is_resolved`, praises them, and asks them to finish the rest themselves.
+
+### The no-answer principle
+
+The prompts forbid the final answer and the corrected solution. Hints are questions about the student's own line. The evaluation suite below checks every tutor message for answer leaks.
+
+### Demo profiles
+
+- **Student A (Quick Correct):** a mostly-right attempt with one minor slip. The tutor points to the exact line, asks one sharp question, and the student corrects it themselves.
+- **Student B (Persistent Confusion):** a cascading-error attempt. The tutor shrinks the problem with scaffold sub-questions until the student has something they can answer.
 
 ## Beyond Maths: A Subject-Agnostic Engine
 
 While this prototype is tailored for the Seekho Class 10 Maths brief, the architecture is entirely subject-agnostic. The system does not calculate math; it performs sequential reasoning diagnosis. By dynamically injecting the subject into the system prompt, the exact same engine can catch errors in Physics (e.g., incorrect molar ratios), Chemistry (e.g., unbalanced equations), or even Coding (e.g., off-by-one array indexing errors). The UI defaults to Maths to meet the assignment brief, and the engine detects the subject automatically from the photo, so you can test its generalizability by uploading a Physics, Chemistry or Coding attempt.
 
-## Features
+## API
 
-- **Subject auto-detection.** The diagnosis call returns the detected subject
-  (Maths, Physics, Chemistry or Coding; Maths when unsure) and the same subject
-  is passed to the follow-up chat. No extra request, no dropdown.
-- **Not-a-problem guard.** If the upload is not a real problem with an attempt,
-  or is too blurry to read, the API returns `is_valid_attempt: false` with a
-  `rejection_reason`. The UI asks for a clearer photo and marks no lines red.
-- **Multi-turn Socratic chat.** `/scaffold` receives the whole chat history and
-  returns `scaffold_question`, `is_resolved` and `feedback`. Once the student
-  fixes the step the tutor praises them and helps them finish, instead of
-  looping hints.
-- **Indian languages.** English, Hinglish, Hindi, Kannada, Tamil and Telugu.
-  The student-facing text (`tutor_observation`, questions, feedback) comes back
-  in the chosen language. `tutor_observation` speaks to the student as "you";
-  `student_logic_reconstruction` stays in the JSON for evaluation.
-- **Math rendering** with KaTeX (free CDN), with a plain monospace fallback.
-- **Try Sample A / B** buttons on the upload card run the Demo Profiles below
-  with bundled images (`public/samples`).
-- **Resilient model calls.** Retry once on invalid JSON, retry on 429 / 5xx
-  with 1s, 2s, 4s backoff, then fall back to `GEMINI_FALLBACK_MODEL`.
-- **Phone-friendly uploads.** Photos are shrunk in the browser (max 1600 px)
-  before upload; drag and drop and clipboard paste are supported.
+| Endpoint | Input | Output |
+| --- | --- | --- |
+| `POST /diagnose` | `file` (image), `language` | `is_valid_attempt`, `rejection_reason`, `subject`, `problem_statement`, `steps`, `first_error_line_index`, `error_type`, `student_logic_reconstruction`, `tutor_observation`, `socratic_question`, `is_completely_stuck` |
+| `POST /scaffold` | `problem`, `steps`, `student_reply`, `subject`, `language`, `history` (JSON list) | `scaffold_question`, `is_resolved`, `feedback` |
 
-## Demo Profiles
+Model calls ask for JSON, retry once on invalid JSON, retry on 429 and 5xx with 1s, 2s, 4s backoff, then fall back to a second model.
 
-- **Student A (Quick Correct):** a mostly-right attempt with one minor slip.
-  The AI points to the exact line, asks one sharp question, and the student
-  corrects it themselves.
-- **Student B (Persistent Confusion):** a blank or cascading-error attempt.
-  The AI triggers scaffold sub-questions, shrinking the problem until the
-  student has something they can answer.
-
-## Setup Steps
+## Setup
 
 ```bash
 python -m venv .venv
@@ -78,9 +56,9 @@ cp .env.example .env             # then add your Gemini API key to .env
 uvicorn main:app --reload
 ```
 
-Then open http://127.0.0.1:8000
+Open http://127.0.0.1:8000.
 
-Optional environment variables:
+### Environment variables
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -88,33 +66,33 @@ Optional environment variables:
 | `GEMINI_MODEL` | `gemini-3.5-flash` | Main model. |
 | `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | Used when the main model is rate limited or failing. Set empty to disable. |
 
-Free Gemini keys have small daily request limits per model, so the fallback
-keeps the demo working when one model runs out.
+Free Gemini keys have small daily request limits per model, so the fallback keeps the demo working when one model runs out.
 
 ## Evaluation
 
-`eval/run_eval.py` builds 8 synthetic test images (sign slip, binomial
-expansion, fraction addition, trig identity, a correct solution, a blank
-attempt, a non-maths photo, a blurry photo) plus one multi-turn case. It calls a
-running server and scores first-error line accuracy, error type, zero answer
-leak, rejection of non-problem and blurry images, and multi-turn resolution.
+`eval/run_eval.py` builds 8 synthetic test images (sign slip, binomial expansion, fraction addition, trig identity, a correct solution, a blank attempt, a non-maths photo, a blurry photo) plus one multi-turn case. It calls a running server and scores:
+
+- first-error line accuracy
+- error type
+- zero answer leak
+- rejection of non-problem and blurry images
+- multi-turn resolution
 
 ```bash
 uvicorn main:app --port 8000        # terminal 1
 python eval/run_eval.py             # terminal 2
-python eval/run_eval.py --base https://seekho-ai-tutor.vercel.app   # a live site
+python eval/run_eval.py --base https://seekho-ai-tutor.vercel.app   # test the live site
 ```
 
-Use `--only "sign slip,binomial"` to run a few cases (each case is one model call).
+Use `--only "sign slip,binomial"` to run a few cases. Each case is one model call.
 
-## Demo Video
+## Deployment
 
-[Insert Link Here]
+The app runs on Vercel's free Hobby plan: Vercel serves `main.py` directly as a FastAPI app, with `GEMINI_API_KEY` set as an environment variable. The repo also includes a `Dockerfile`.
 
-## Libraries Used
+## Libraries used
 
 - **FastAPI** (with Uvicorn) for the backend and templating.
-- **Google Gemini** (`google-generativeai`), `gemini-3.5-flash` by default via the
-  `GEMINI_MODEL` environment variable, for reading the handwriting and
-  reasoning about the student's steps.
+- **Google Gemini** (`google-generativeai`), `gemini-3.5-flash` by default via `GEMINI_MODEL`, for reading handwriting and reasoning about the student's steps.
 - **KaTeX** (CDN) for rendering maths in the browser.
+- **Pillow** for image handling.
