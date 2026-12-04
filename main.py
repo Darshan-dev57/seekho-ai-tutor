@@ -1,13 +1,35 @@
+import base64
+import json
 import os
+from io import BytesIO
 
+import google.generativeai as genai
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, File, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
+from PIL import Image
 
 load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+genai.configure(api_key=GEMINI_API_KEY)
+
+MODEL_NAME = "gemini-1.5-flash"
+
+DIAGNOSIS_PROMPT = """You are a Class 10 maths tutor in India. A student uploaded their handwritten attempt.
+Your job is NOT to solve the problem. Find the FIRST line where their reasoning breaks.
+
+Analyse the image. Return STRICT JSON only, no markdown formatting, no backticks.
+{
+  "problem_statement": "<the question as read>",
+  "steps": ["<step1>", "<step2>", "<step3>"],
+  "first_error_line_index": <int, 0-based index of the first broken step. -1 if perfect>,
+  "error_type": "conceptual|procedural|representational|strategic|none",
+  "student_logic_reconstruction": "<Explain how the student arrived at the wrong line, following THEIR logic, even if flawed. If perfect, put 'none'>",
+  "socratic_question": "<Ask ONE question that points to the error without revealing the correct next step. If perfect, put 'none'>",
+  "is_completely_stuck": <boolean. true if the attempt is blank or entirely wrong>
+}"""
 
 app = FastAPI(title="Seekho AI Maths Tutor")
 templates = Jinja2Templates(directory="templates")
@@ -20,9 +42,35 @@ async def home(request: Request):
 
 
 @app.post("/diagnose")
-async def diagnose():
-    # TODO: accept the uploaded attempt and diagnose it with Gemini
-    return {"status": "not implemented"}
+async def diagnose(file: UploadFile = File(...)):
+    """Diagnose a photo of the student's handwritten attempt."""
+    if not GEMINI_API_KEY:
+        return JSONResponse(
+            status_code=500,
+            content={"error": "GEMINI_API_KEY is not set. Add it to your .env file."},
+        )
+
+    # Normalize the upload: convert to RGB and re-encode as JPEG.
+    raw = await file.read()
+    image = Image.open(BytesIO(raw)).convert("RGB")
+    buffer = BytesIO()
+    image.save(buffer, format="JPEG")
+    image_b64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+    # The SDK takes raw bytes for inline image data and base64-encodes them
+    # itself when it calls the API.
+    image_part = {"mime_type": "image/jpeg", "data": base64.b64decode(image_b64)}
+
+    model = genai.GenerativeModel(MODEL_NAME)
+    response = model.generate_content([DIAGNOSIS_PROMPT, image_part])
+
+    try:
+        return json.loads(response.text)
+    except json.JSONDecodeError:
+        return JSONResponse(
+            status_code=502,
+            content={"error": "The model did not return valid JSON.", "raw": response.text},
+        )
 
 
 @app.post("/scaffold")
