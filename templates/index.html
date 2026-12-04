@@ -22,7 +22,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: linear-gradient(180deg, #e8eaff 0, var(--bg) 280px) no-repeat, var(--bg);
+      background: var(--bg);
       color: var(--text);
       line-height: 1.55;
       min-height: 100vh;
@@ -177,25 +177,25 @@
     }
     @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
 
-    /* Polish: glass cards, gradient button, dot loader, entrance motion (original CSS) */
-    .card { background: rgba(255,255,255,0.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-color: rgba(255,255,255,0.9); }
-    #results .card, .chat-row { animation: rise 0.4s ease both; }
-    #results .card:nth-child(2) { animation-delay: 0.08s; }
-    #results .card:nth-child(3) { animation-delay: 0.16s; }
-    @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-    button:not(.secondary) { background: linear-gradient(135deg, #6366f1, #4338ca); box-shadow: 0 6px 16px rgba(79,70,229,0.28); position: relative; overflow: hidden; }
-    button:not(.secondary):hover:not(:disabled) { background: linear-gradient(135deg, #7073f5, #4f46e5); transform: translateY(-1px); }
-    button:not(.secondary):disabled { background: #a5abc0; box-shadow: none; }
-    button:not(.secondary)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%); transform: translateX(-120%); }
-    button:not(.secondary):hover:not(:disabled)::after { transform: translateX(120%); transition: transform 0.6s; }
-    #dropzone.dragover { transform: scale(1.01); box-shadow: 0 0 0 6px rgba(99,102,241,0.15); }
-    #dropzone .icon { transition: transform 0.2s; }
-    #dropzone:hover .icon { transform: translateY(-3px) rotate(-4deg); }
-    .dots { display: inline-flex; gap: 6px; vertical-align: middle; margin-right: 10px; }
-    .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); animation: bounce 1s infinite ease-in-out; }
-    .dots i:nth-child(2) { animation-delay: 0.15s; }
-    .dots i:nth-child(3) { animation-delay: 0.3s; }
-    @keyframes bounce { 0%, 80%, 100% { transform: scale(0.5); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+    /* Calm, professional refinements */
+    :root { --bg: #f7f8fa; --primary: #2f5fd0; --primary-dark: #2750b3; --primary-soft: #eef3fc; --line: #e5e8ee; }
+    body { background: var(--bg); }
+    .logo { background: var(--primary); box-shadow: none; border-radius: 12px; width: 44px; height: 44px; font-size: 1.3rem; }
+    header h1 { font-weight: 650; }
+    .card { box-shadow: 0 1px 2px rgba(16,24,40,0.05); border-radius: 12px; }
+    button:not(.secondary) { background: var(--primary); box-shadow: none; }
+    button:not(.secondary):hover:not(:disabled) { background: var(--primary-dark); }
+    button:not(.secondary):disabled { background: #a8b0bf; }
+    #dropzone { background: #fafbfd; border-color: #c9d0dd; }
+    #dropzone:hover, #dropzone.dragover { background: var(--primary-soft); border-color: var(--primary); }
+    .steps-list li::before { background: #e5e8ee; }
+    #results .card { animation: rise 0.25s ease both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .dots { display: inline-flex; gap: 5px; vertical-align: middle; margin-right: 10px; }
+    .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: pulse 1.2s infinite ease-in-out; }
+    .dots i:nth-child(2) { animation-delay: 0.2s; }
+    .dots i:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01s !important; transition: none !important; } }
   </style>
 </head>
